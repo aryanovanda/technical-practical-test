@@ -12,7 +12,7 @@
         <a class="brand" href="{{ route('exchange-rates.index') }}">Rate<span>Sync</span></a>
         <nav aria-label="Main navigation">
             <a class="nav-link active" href="{{ route('exchange-rates.index') }}">Exchange Rate</a>
-            <a class="nav-link" href="#" aria-disabled="true">History <small>soon</small></a>
+            <a class="nav-link" href="{{ route('exchange-rates.history') }}">History</a>
         </nav>
     </header>
 

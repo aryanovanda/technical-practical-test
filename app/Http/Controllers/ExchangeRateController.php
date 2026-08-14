@@ -6,6 +6,8 @@ use App\Exceptions\ExternalExchangeRateException;
 use App\Models\ExchangeRate;
 use App\Services\ExchangeRateService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 class ExchangeRateController extends Controller
@@ -21,6 +23,28 @@ class ExchangeRateController extends Controller
             ->sortBy(fn (ExchangeRate $rate): int => array_search($rate->currency, config('exchange_rates.currencies'), true));
 
         return view('exchange-rates.index', compact('rates'));
+    }
+
+    public function history(Request $request): View
+    {
+        $filters = $request->validate([
+            'currency' => ['nullable', 'string', Rule::in(config('exchange_rates.currencies'))],
+            'date' => ['nullable', 'date_format:Y-m-d'],
+        ]);
+
+        $rates = ExchangeRate::query()
+            ->when($filters['currency'] ?? null, fn ($query, string $currency) => $query->byCurrency($currency))
+            ->when($filters['date'] ?? null, fn ($query, string $date) => $query->byDate($date))
+            ->orderByDesc('rate_date')
+            ->orderBy('currency')
+            ->paginate(15)
+            ->withQueryString();
+
+        return view('exchange-rates.history', [
+            'rates' => $rates,
+            'currencies' => config('exchange_rates.currencies'),
+            'filters' => $filters,
+        ]);
     }
 
     public function fetch(ExchangeRateService $exchangeRateService): JsonResponse
