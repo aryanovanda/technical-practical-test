@@ -6,151 +6,225 @@ Aplikasi Laravel untuk mengelola kurs mata uang, menyimpan ke database MySQL, da
 
 ## 📋 Daftar Isi
 
-1. [Instalasi](#instalasi)
-2. [Environment Configuration](#environment-configuration)
+1. [Cara Install](#cara-install)
+2. [Konfigurasi Environment](#konfigurasi-environment)
 3. [Database Migration](#database-migration)
 4. [Menjalankan Aplikasi](#menjalankan-aplikasi)
 5. [API yang Digunakan](#api-yang-digunakan)
-6. [Menjalankan Testing](#menjalankan-testing)
+6. [Cara Menjalankan Testing](#cara-menjalankan-testing)
 
 ---
 
-## 📦 Instalasi
+## 📦 Cara Install
 
 ### Prerequisites
 
 Pastikan sudah terinstall:
-- PHP 8.2+
-- MySQL 8.0+
-- Composer
-- Git
+- **PHP 8.2+**
+- **MySQL 8.0+**
+- **Composer**
+- **Git**
 
-### Langkah-langkah
+### Langkah-langkah Instalasi
 
-#### 1. Masuk ke Folder Project
+#### 1. Clone atau Extract Project
 
 ```bash
-cd c:\xampp\htdocs\technical-practical-test
+cd c:\xampp\htdocs
+# Project sudah ada di sini: technical-practical-test
 ```
 
-#### 2. Install Dependencies
+#### 2. Masuk ke Folder Project
+
+```bash
+cd technical-practical-test
+```
+
+#### 3. Install Dependencies dengan Composer
 
 ```bash
 composer install
 ```
 
-#### 3. Copy Environment File
+Perintah ini akan mengunduh semua package yang diperlukan.
+
+#### 4. Copy File Environment
 
 ```bash
 copy .env.example .env
 ```
 
-#### 4. Generate Application Key
+Atau manual: Salin file `.env.example` menjadi `.env`
+
+#### 5. Generate Application Key
 
 ```bash
 php artisan key:generate
 ```
 
-#### 5. Buat Database
+Perintah ini akan generate `APP_KEY` yang aman di file `.env`.
+
+#### 6. Buat Database
+
+Buka MySQL client:
 
 ```bash
 mysql -u root -p
+
 mysql> CREATE DATABASE test_programmer;
 mysql> EXIT;
 ```
 
-#### 6. Jalankan Migration
-
-```bash
-php artisan migrate
-```
-
-#### 7. Seed Demo Data (Optional)
-
-```bash
-php artisan db:seed --class=ExchangeRateSeeder
-```
+Atau gunakan **phpMyAdmin** untuk membuat database `test_programmer`.
 
 ---
 
-## ⚙️ Environment Configuration
+## ⚙️ Konfigurasi Environment
 
-Edit `.env` dan pastikan ini benar:
+Edit file `.env` dan pastikan konfigurasi database benar:
+
+### Database Configuration
 
 ```env
-# Database
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=test_programmer
 DB_USERNAME=root
 DB_PASSWORD=
+```
 
-# Exchange Rate API (sudah benar, jangan diubah)
+**Sesuaikan:**
+- `DB_USERNAME` - Username MySQL Anda (default: root)
+- `DB_PASSWORD` - Password MySQL Anda (kosongkan jika tidak ada password)
+- `DB_DATABASE` - Nama database (sudah dibuat di langkah sebelumnya)
+
+### Application URL (Opsional)
+
+Jika menggunakan Apache/XAMPP:
+
+```env
+APP_URL=http://localhost/technical-practical-test/public
+```
+
+Jika menggunakan `php artisan serve`:
+
+```env
+APP_URL=http://localhost:8000
+```
+
+### Exchange Rate API Configuration (Sudah Konfigurasi)
+
+```env
 EXCHANGE_RATE_PROVIDER=frankfurter
 EXCHANGE_RATE_API_URL=https://api.frankfurter.dev/v2
 EXCHANGE_RATE_TIMEOUT=10
 ```
 
-Sesuaikan `DB_USERNAME` dan `DB_PASSWORD` dengan konfigurasi MySQL Anda.
+Konfigurasi ini sudah benar. Tidak perlu diubah.
 
 ---
 
 ## 🗄️ Database Migration
 
-### Struktur Tabel
+### Jalankan Migration
 
-Migration membuat tabel `exchange_rates` dengan:
+Setelah database dibuat dan `.env` dikonfigurasi, jalankan:
 
-| Field | Tipe | Keterangan |
+```bash
+php artisan migrate
+```
+
+Perintah ini akan membuat tabel `exchange_rates` dengan struktur:
+
+| Kolom | Tipe | Keterangan |
 |-------|------|-----------|
-| id | BIGINT | Primary key |
+| id | BIGINT | Primary key auto-increment |
 | currency | VARCHAR(3) | Kode mata uang (USD, EUR, SGD) |
 | rate | DECIMAL(18,6) | Nilai kurs ke IDR |
 | rate_date | DATE | Tanggal kurs |
-| source | VARCHAR(100) | Sumber (Frankfurter) |
-| erp_status | VARCHAR(20) | NOT_SYNCED, SYNCED, FAILED |
-| synced_at | TIMESTAMP | Waktu sync terakhir |
-| created_at | TIMESTAMP | Waktu dibuat |
-| updated_at | TIMESTAMP | Waktu diupdate |
+| source | VARCHAR(100) | Sumber kurs (Frankfurter) |
+| erp_status | VARCHAR(20) | Status sync (NOT_SYNCED, SYNCED, FAILED) |
+| synced_at | TIMESTAMP | Waktu terakhir di-sync |
+| created_at | TIMESTAMP | Waktu record dibuat |
+| updated_at | TIMESTAMP | Waktu record diupdate |
 
-**Constraint:** `UNIQUE(currency, rate_date)` - Mencegah duplikat
+**Constraint penting:**
+```
+UNIQUE(currency, rate_date)
+```
+→ Satu currency hanya boleh punya satu data kurs per tanggal
+
+### Seeding Data Demo (Opsional)
+
+Untuk menambahkan data kurs demo:
+
+```bash
+php artisan db:seed --class=ExchangeRateSeeder
+```
+
+Data demo yang ditambahkan:
+- **USD: 16.250**
+- **EUR: 18.950**
+- **SGD: 12.700**
 
 ---
 
 ## 🚀 Menjalankan Aplikasi
 
-### Option 1: PHP Built-in Server (Recommended)
+### Opsi 1: Menggunakan PHP Built-in Server (Recommended)
 
 ```bash
 php artisan serve
 ```
 
-Buka browser: **http://localhost:8000/exchange-rates**
+Output:
 
-### Option 2: Apache/XAMPP
+```
+Laravel development server started: http://127.0.0.1:8000
+```
+
+**Akses aplikasi di:** `http://localhost:8000/exchange-rates`
+
+### Opsi 2: Menggunakan Apache/XAMPP
+
+Jika sudah setup virtual host atau di folder htdocs:
+
+```
+http://localhost/technical-practical-test/public
+```
+
+atau
 
 ```
 http://localhost/technical-practical-test/public/exchange-rates
 ```
 
+### Fitur Aplikasi
+
+1. **Dashboard Exchange Rates** - Lihat kurs terbaru per currency
+2. **Tombol "Get Latest Rate"** - Ambil kurs terbaru dari Frankfurter API
+3. **Tombol "Sync to ERP"** - Sinkronisasi ke Mock ERP API
+4. **History Page** - Lihat semua history kurs dengan filter by currency & date
+5. **Pagination** - History menampilkan 15 records per halaman
+
 ---
 
 ## 🌐 API yang Digunakan
 
-### Frankfurter API
+### 1. Frankfurter API (External)
 
-**URL:** `https://api.frankfurter.dev/v2`
+Digunakan untuk mengambil data kurs real-time.
 
-**Keuntungan:**
-- ✅ Tidak butuh API Key
-- ✅ Mendukung IDR
-- ✅ Stabil dan reliable
-- ✅ Mata uang: USD, EUR, SGD
+**Informasi:**
+- **URL:** `https://api.frankfurter.dev/v2`
+- **Tidak memerlukan API Key** - Bisa langsung diakses
+- **Base Currency:** Mendukung IDR (Indonesian Rupiah)
+- **Mata uang yang diambil:** USD, EUR, SGD
 
 **Contoh Request:**
 
-```
+```bash
 GET https://api.frankfurter.dev/v2/rate/USD/IDR
 ```
 
@@ -165,39 +239,25 @@ GET https://api.frankfurter.dev/v2/rate/USD/IDR
 }
 ```
 
-### REST API Endpoints
+**Keuntungan menggunakan Frankfurter:**
+- ✅ Tidak butuh registrasi atau API Key
+- ✅ Stabil dan reliable
+- ✅ Mendukung base currency apapun
+- ✅ Rate limit cukup untuk development
+- ✅ Response format clean dan simple
 
-#### Get Latest Rates
+### 2. Mock ERP API (Internal)
 
-```bash
-GET /api/exchange-rates
+Aplikasi sendiri menyediakan Mock ERP API untuk simulasi sinkronisasi.
+
+**Endpoint:**
+
 ```
-
-#### Get History dengan Filter
-
-```bash
-GET /api/exchange-rates/history?currency=USD&date=2026-08-14
-```
-
-#### Fetch dari External API
-
-```bash
-POST /api/exchange-rates/fetch
-```
-
-#### Sync ke ERP
-
-```bash
-POST /api/exchange-rates/1/sync
-```
-
-#### Mock ERP Endpoint
-
-```bash
 POST /api/mock-erp/exchange-rate
 ```
 
-Body:
+**Request Body:**
+
 ```json
 {
   "currency": "USD",
@@ -206,9 +266,86 @@ Body:
 }
 ```
 
+**Response Success:**
+
+```json
+{
+  "success": true,
+  "message": "Rate synchronized successfully"
+}
+```
+
+**Response Failure (dengan query parameter ?simulate_failure=1):**
+
+```json
+{
+  "success": false,
+  "message": "ERP connection failed"
+}
+```
+
+### 3. Application REST API
+
+Aplikasi menyediakan REST API untuk integrasi:
+
+#### Get Latest Rates
+
+```bash
+GET /api/exchange-rates
+```
+
+Response:
+
+```json
+{
+  "success": true,
+  "message": "Latest exchange rates retrieved successfully.",
+  "data": [
+    {
+      "id": 1,
+      "currency": "USD",
+      "rate": "16250.000000",
+      "rate_date": "2026-08-14",
+      "erp_status": "NOT_SYNCED"
+    }
+  ]
+}
+```
+
+#### Get History dengan Filter
+
+```bash
+GET /api/exchange-rates/history?currency=USD&date=2026-08-14
+```
+
+#### Fetch Latest from Provider
+
+```bash
+POST /api/exchange-rates/fetch
+```
+
+#### Sync Rate to ERP
+
+```bash
+POST /api/exchange-rates/1/sync
+```
+
+#### Coba dengan cURL
+
+```bash
+# Ambil latest rates
+curl -X GET http://localhost:8000/api/exchange-rates
+
+# Fetch dari Frankfurter
+curl -X POST http://localhost:8000/api/exchange-rates/fetch
+
+# Sync rate ke ERP (ganti ID sesuai kebutuhan)
+curl -X POST http://localhost:8000/api/exchange-rates/1/sync
+```
+
 ---
 
-## 🧪 Menjalankan Testing
+## 🧪 Cara Menjalankan Testing
 
 ### Jalankan Semua Tests
 
@@ -223,61 +360,199 @@ Tests:    11 PASSED (36 assertions)
 Duration: 2.31s
 ```
 
-### Tests mencakup:
+### Apa yang Ditest
 
-✅ Database operations  
-✅ External API integration  
+✅ Database operations (save, unique constraint)  
+✅ External API integration (success & failure)  
 ✅ REST API endpoints  
-✅ ERP synchronization  
-✅ Retry mechanism  
-✅ Mock ERP API  
+✅ ERP synchronization (success & failure)  
+✅ Retry mechanism untuk failed rates  
+✅ Mock ERP API responses  
 ✅ Input validation  
+✅ HTTP status codes  
+
+### Jalankan Test Spesifik
+
+```bash
+# Hanya jalankan test tertentu
+php artisan test tests/Feature/ExchangeRateApiTest.php
+
+# Jalankan test dengan pattern
+php artisan test --filter test_exchange_rate_can_be_saved
+
+# Verbose output
+php artisan test --verbose
+```
+
+### Troubleshooting Tests
+
+Jika ada test yang gagal:
+
+```bash
+# Pastikan database migration sudah dijalankan
+php artisan migrate
+
+# Jalankan ulang tests
+php artisan test
+```
+
+---
+
+## 📁 Struktur Folder Penting
+
+```
+technical-practical-test/
+├── app/
+│   ├── Models/
+│   │   └── ExchangeRate.php ........... Data model
+│   ├── Services/
+│   │   ├── ExchangeRateService.php ... API integration
+│   │   └── ErpSyncService.php ....... ERP sync
+│   └── Http/Controllers/
+│       ├── ExchangeRateController.php . Web pages
+│       ├── ExchangeRateApiController.php API endpoints
+│       └── MockErpController.php ..... ERP simulator
+│
+├── database/
+│   ├── migrations/
+│   │   └── 2026_08_14_*.php ......... Database schema
+│   └── seeders/
+│       └── ExchangeRateSeeder.php ... Demo data
+│
+├── resources/views/exchange-rates/
+│   ├── index.blade.php ............. Dashboard
+│   └── history.blade.php .......... History page
+│
+├── public/
+│   ├── css/exchange-rates.css ..... Styling
+│   └── js/exchange-rates.js ...... Vanilla JavaScript
+│
+├── routes/
+│   ├── api.php .................. REST API routes
+│   └── web.php ................. Web routes
+│
+├── tests/Feature/
+│   └── ExchangeRateApiTest.php ... Unit & integration tests
+│
+├── storage/logs/ ............... Log files
+├── .env ........................ Configuration file
+├── .env.example ................ Template
+├── composer.json ............... Dependencies
+└── README_SETUP.md ............ This file
+```
+
+---
+
+## 🐛 Troubleshooting
+
+### Error: "No such file or directory"
+
+```
+php artisan migrate
+```
+
+**Solusi:** Database belum ada atau migration belum dijalankan. Buat database terlebih dahulu:
+
+```bash
+mysql -u root -p
+mysql> CREATE DATABASE test_programmer;
+```
+
+### Error: "No application encryption key"
+
+```
+php artisan key:generate
+```
+
+### Error: "Connection refused" pada External API
+
+**Solusi:** Pastikan internet terhubung. Frankfurter API memerlukan koneksi internet.
+
+### Tests Gagal
+
+```bash
+php artisan migrate
+php artisan test
+```
 
 ---
 
 ## ✅ Checklist Setup
 
-- ✅ Install dependencies (`composer install`)
-- ✅ Copy `.env.example` ke `.env`
-- ✅ Generate key (`php artisan key:generate`)
-- ✅ Create database (`CREATE DATABASE test_programmer`)
-- ✅ Run migration (`php artisan migrate`)
-- ✅ Run application (`php artisan serve`)
-- ✅ Run tests (`php artisan test`)
+Sebelum aplikasi siap digunakan, pastikan:
+
+- ✅ PHP & MySQL sudah terinstall
+- ✅ Composer dependencies sudah diinstall (`composer install`)
+- ✅ `.env` file sudah dicopy dari `.env.example`
+- ✅ `APP_KEY` sudah di-generate (`php artisan key:generate`)
+- ✅ Database sudah dibuat (`CREATE DATABASE test_programmer`)
+- ✅ Database migration sudah dijalankan (`php artisan migrate`)
+- ✅ Aplikasi bisa dijalankan (`php artisan serve`)
+- ✅ Tests semua passing (`php artisan test`)
 
 ---
 
-## 📝 Quick Commands
+## 📝 Quick Reference
+
+### Command Paling Sering Digunakan
 
 ```bash
-# Install
+# Install dependencies
 composer install
 
-# Setup
+# Generate APP_KEY
 php artisan key:generate
+
+# Migrate database
 php artisan migrate
+
+# Seed demo data
 php artisan db:seed --class=ExchangeRateSeeder
 
-# Run
+# Jalankan aplikasi
 php artisan serve
 
-# Test
+# Jalankan tests
 php artisan test
 
 # View logs
 tail -f storage/logs/laravel.log
+
+# Akses tinker (REPL)
+php artisan tinker
+```
+
+### URL Penting
+
+```
+Dashboard:    http://localhost:8000/exchange-rates
+History:      http://localhost:8000/exchange-rates/history
+API Latest:   http://localhost:8000/api/exchange-rates
+API History:  http://localhost:8000/api/exchange-rates/history
 ```
 
 ---
 
 ## 📚 Dokumentasi Lengkap
 
-Lihat file lainnya untuk info lebih detail:
+Untuk informasi lebih detail, lihat:
 
-- **README_SETUP.md** - Panduan lengkap setup
-- **TECHNICAL_DOCUMENTATION.md** - Dokumentasi teknis
-- **REQUIREMENT_TRACEABILITY.md** - Pemetaan requirement
-- **FINAL_STATUS_REPORT.md** - Status project
+- **TECHNICAL_DOCUMENTATION.md** - Dokumentasi teknis mendalam
+- **REQUIREMENT_TRACEABILITY.md** - Pemetaan ke PDF requirement
+- **FINAL_STATUS_REPORT.md** - Status keseluruhan project
+- **PHASE_COMPLETION_REVIEW.md** - Review setiap phase
+- **VERIFICATION_CHECKLIST.md** - Checklist verifikasi
+
+---
+
+## 🎯 Apa Selanjutnya?
+
+1. **Install aplikasi** sesuai langkah di atas
+2. **Jalankan aplikasi** dengan `php artisan serve`
+3. **Buka browser** di `http://localhost:8000/exchange-rates`
+4. **Klik "Get Latest Rate"** untuk mengambil kurs terbaru
+5. **Klik "Sync to ERP"** untuk mengirim ke ERP
+6. **Jalankan tests** dengan `php artisan test` untuk memastikan semuanya bekerja
 
 ---
 
