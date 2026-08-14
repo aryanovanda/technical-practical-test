@@ -1,8 +1,9 @@
 (() => {
     const fetchButton = document.querySelector('#fetch-rates-button');
     const notification = document.querySelector('#notification');
+    const tableBody = document.querySelector('#exchange-rates-table');
 
-    if (!fetchButton || !notification) {
+    if (!fetchButton || !notification || !tableBody) {
         return;
     }
 
@@ -16,6 +17,31 @@
         fetchButton.disabled = isLoading;
         fetchButton.classList.toggle('is-loading', isLoading);
         fetchButton.querySelector('.button-label').textContent = isLoading ? 'Retrieving rates…' : 'Get Latest Rate';
+    };
+
+    const formatRate = (rate) => new Intl.NumberFormat('id-ID', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(Number(rate));
+
+    const formatDate = (date) => date.split('-').reverse().join('-');
+
+    const renderRates = (rates) => {
+        tableBody.replaceChildren(...rates.map((rate) => {
+            const row = document.createElement('tr');
+            const status = String(rate.erp_status).replaceAll('_', ' ');
+            const statusClass = String(rate.erp_status).toLowerCase().replaceAll('_', '-');
+
+            row.innerHTML = `
+                <td><strong>${rate.currency}</strong></td>
+                <td class="align-right">${formatRate(rate.rate)}</td>
+                <td>${formatDate(rate.rate_date)}</td>
+                <td><span class="status status-${statusClass}">${status}</span></td>
+                <td><span class="muted">Sync available in the next phase</span></td>
+            `;
+
+            return row;
+        }));
     };
 
     fetchButton.addEventListener('click', async () => {
@@ -37,8 +63,8 @@
                 throw new Error(payload.message || 'Failed to retrieve exchange rate. Please try again.');
             }
 
+            renderRates(payload.data);
             showNotification(payload.message, 'success');
-            window.setTimeout(() => window.location.reload(), 450);
         } catch (error) {
             showNotification(error.message || 'Failed to retrieve exchange rate. Please try again.', 'error');
         } finally {
