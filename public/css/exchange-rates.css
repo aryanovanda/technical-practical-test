@@ -72,3 +72,6 @@ tbody tr:last-child td { border-bottom: 0; }
 .pagination-link.disabled { color: #acb5c5; }
 .pagination-summary { color: var(--muted); font-size: .82rem; text-align: center; }
 @media (max-width: 640px) { .filter-form { align-items: stretch; flex-direction: column; } .filter-field { min-width: 0; } .filter-actions { justify-content: space-between; } .filter-actions .button { width: auto; } .pagination { align-items: center; padding: 1rem; } .pagination-summary { font-size: .72rem; } }
+.sync-button { padding: .44rem .68rem; color: var(--primary); border: 1px solid #bfcaff; border-radius: 7px; background: #f5f7ff; font: inherit; font-size: .79rem; font-weight: 800; cursor: pointer; }
+.sync-button:hover:not(:disabled) { color: white; border-color: var(--primary); background: var(--primary); }
+.sync-button:disabled { cursor: wait; opacity: .65; }

@@ -11,3 +11,5 @@ Route::get('/exchange-rates/history', [ExchangeRateController::class, 'history']
     ->name('exchange-rates.history');
 Route::post('/exchange-rates/fetch', [ExchangeRateController::class, 'fetch'])
     ->name('exchange-rates.fetch');
+Route::post('/exchange-rates/{exchangeRate}/sync', [ExchangeRateController::class, 'sync'])
+    ->name('exchange-rates.sync');

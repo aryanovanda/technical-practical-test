@@ -2,8 +2,9 @@
     const fetchButton = document.querySelector('#fetch-rates-button');
     const notification = document.querySelector('#notification');
     const tableBody = document.querySelector('#exchange-rates-table');
+    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
 
-    if (!fetchButton || !notification || !tableBody) {
+    if (!fetchButton || !notification || !tableBody || !csrfToken) {
         return;
     }
 
@@ -13,10 +14,13 @@
         notification.hidden = false;
     };
 
-    const setLoading = (isLoading) => {
-        fetchButton.disabled = isLoading;
-        fetchButton.classList.toggle('is-loading', isLoading);
-        fetchButton.querySelector('.button-label').textContent = isLoading ? 'Retrieving rates…' : 'Get Latest Rate';
+    const setLoading = (button, isLoading, loadingLabel) => {
+        button.disabled = isLoading;
+        button.classList.toggle('is-loading', isLoading);
+        const label = button.querySelector('.button-label');
+        if (label) {
+            label.textContent = isLoading ? loadingLabel : 'Get Latest Rate';
+        }
     };
 
     const formatRate = (rate) => new Intl.NumberFormat('id-ID', {
@@ -26,49 +30,81 @@
 
     const formatDate = (date) => date.split('-').reverse().join('-');
 
-    const renderRates = (rates) => {
-        tableBody.replaceChildren(...rates.map((rate) => {
-            const row = document.createElement('tr');
-            const status = String(rate.erp_status).replaceAll('_', ' ');
-            const statusClass = String(rate.erp_status).toLowerCase().replaceAll('_', '-');
+    const createRateRow = (rate) => {
+        const row = document.createElement('tr');
+        const erpStatus = String(rate.erp_status);
+        const status = erpStatus.replaceAll('_', ' ');
+        const statusClass = erpStatus.toLowerCase().replaceAll('_', '-');
+        const action = erpStatus === 'SYNCED'
+            ? '<span class="muted">—</span>'
+            : `<button class="sync-button" type="button" data-sync-rate data-rate-id="${rate.id}">Sync to ERP</button>`;
 
-            row.innerHTML = `
-                <td><strong>${rate.currency}</strong></td>
-                <td class="align-right">${formatRate(rate.rate)}</td>
-                <td>${formatDate(rate.rate_date)}</td>
-                <td><span class="status status-${statusClass}">${status}</span></td>
-                <td><span class="muted">Sync available in the next phase</span></td>
-            `;
+        row.innerHTML = `
+            <td><strong>${rate.currency}</strong></td>
+            <td class="align-right">${formatRate(rate.rate)}</td>
+            <td>${formatDate(rate.rate_date)}</td>
+            <td><span class="status status-${statusClass}">${status}</span></td>
+            <td>${action}</td>
+        `;
 
-            return row;
-        }));
+        return row;
+    };
+
+    const renderRates = (rates) => tableBody.replaceChildren(...rates.map(createRateRow));
+
+    const requestJson = async (url, body = undefined) => {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: {
+                Accept: 'application/json',
+                'Content-Type': 'application/json',
+                'X-CSRF-TOKEN': csrfToken,
+            },
+            body: body ? JSON.stringify(body) : undefined,
+        });
+        const payload = await response.json();
+
+        if (!response.ok || !payload.success) {
+            throw new Error(payload.message || 'The request could not be completed.');
+        }
+
+        return payload;
     };
 
     fetchButton.addEventListener('click', async () => {
-        setLoading(true);
+        setLoading(fetchButton, true, 'Retrieving rates…');
         notification.hidden = true;
 
         try {
-            const response = await fetch(fetchButton.dataset.url, {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').content,
-                },
-            });
-            const payload = await response.json();
-
-            if (!response.ok || !payload.success) {
-                throw new Error(payload.message || 'Failed to retrieve exchange rate. Please try again.');
-            }
-
+            const payload = await requestJson(fetchButton.dataset.url);
             renderRates(payload.data);
             showNotification(payload.message, 'success');
         } catch (error) {
             showNotification(error.message || 'Failed to retrieve exchange rate. Please try again.', 'error');
         } finally {
-            setLoading(false);
+            setLoading(fetchButton, false);
+        }
+    });
+
+    tableBody.addEventListener('click', async (event) => {
+        const button = event.target.closest('[data-sync-rate]');
+        if (!button || !window.confirm('Synchronize this exchange rate to ERP?')) {
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = 'Syncing…';
+        notification.hidden = true;
+
+        try {
+            const url = tableBody.dataset.syncUrlTemplate.replace('__RATE_ID__', button.dataset.rateId);
+            const payload = await requestJson(url);
+            button.closest('tr').replaceWith(createRateRow(payload.data));
+            showNotification(payload.message, 'success');
+        } catch (error) {
+            button.disabled = false;
+            button.textContent = 'Sync to ERP';
+            showNotification(error.message || 'Failed to synchronize rate to ERP.', 'error');
         }
     });
 })();

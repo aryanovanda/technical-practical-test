@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\ErpStatus;
+use App\Exceptions\ErpSynchronizationException;
 use App\Exceptions\ExternalExchangeRateException;
 use App\Models\ExchangeRate;
+use App\Services\ErpSyncService;
 use App\Services\ExchangeRateService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -62,6 +65,35 @@ class ExchangeRateController extends Controller
             'success' => true,
             'message' => 'Latest exchange rates have been retrieved successfully.',
             'data' => $rates->values(),
+        ]);
+    }
+
+    public function sync(Request $request, ExchangeRate $exchangeRate, ErpSyncService $erpSyncService): JsonResponse
+    {
+        $request->validate([
+            'simulate_failure' => ['nullable', 'boolean'],
+        ]);
+
+        if ($exchangeRate->erp_status === ErpStatus::Synced) {
+            return response()->json([
+                'success' => false,
+                'message' => 'This rate has already been synchronized to ERP.',
+            ], 422);
+        }
+
+        try {
+            $rate = $erpSyncService->sync($exchangeRate, $request->boolean('simulate_failure'));
+        } catch (ErpSynchronizationException $exception) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to synchronize rate to ERP.',
+            ], 502);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Rate synchronized successfully.',
+            'data' => $rate,
         ]);
     }
 }

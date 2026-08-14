@@ -51,14 +51,20 @@
                             <th>Action</th>
                         </tr>
                     </thead>
-                    <tbody id="exchange-rates-table">
+                    <tbody id="exchange-rates-table" data-sync-url-template="{{ url('exchange-rates/__RATE_ID__/sync') }}">
                         @forelse ($rates as $rate)
                             <tr>
                                 <td><strong>{{ $rate->currency }}</strong></td>
                                 <td class="align-right">{{ number_format((float) $rate->rate, 2, ',', '.') }}</td>
                                 <td>{{ $rate->rate_date->format('d-m-Y') }}</td>
                                 <td><span class="status status-{{ strtolower(str_replace('_', '-', $rate->erp_status->value)) }}">{{ str_replace('_', ' ', $rate->erp_status->value) }}</span></td>
-                                <td><span class="muted">Sync available in the next phase</span></td>
+                                <td>
+                                    @if ($rate->erp_status === \App\Enums\ErpStatus::Synced)
+                                        <span class="muted">—</span>
+                                    @else
+                                        <button class="sync-button" type="button" data-sync-rate data-rate-id="{{ $rate->id }}">Sync to ERP</button>
+                                    @endif
+                                </td>
                             </tr>
                         @empty
                             <tr id="empty-state">
