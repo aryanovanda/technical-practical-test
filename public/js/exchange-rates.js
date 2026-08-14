@@ -37,7 +37,7 @@
         const statusClass = erpStatus.toLowerCase().replaceAll('_', '-');
         const action = erpStatus === 'SYNCED'
             ? '<span class="muted">—</span>'
-            : `<button class="sync-button" type="button" data-sync-rate data-rate-id="${rate.id}">Sync to ERP</button>`;
+            : `<button class="sync-button" type="button" data-sync-rate data-rate-id="${rate.id}"><span class="sync-label">Sync to ERP</span><span class="sync-loader" aria-hidden="true"></span></button>`;
 
         row.innerHTML = `
             <td><strong>${rate.currency}</strong></td>
@@ -74,12 +74,15 @@
     fetchButton.addEventListener('click', async () => {
         setLoading(fetchButton, true, 'Retrieving rates…');
         notification.hidden = true;
+        tableBody.setAttribute('aria-busy', 'true');
 
         try {
             const payload = await requestJson(fetchButton.dataset.url);
             renderRates(payload.data);
+            tableBody.setAttribute('aria-busy', 'false');
             showNotification(payload.message, 'success');
         } catch (error) {
+            tableBody.setAttribute('aria-busy', 'false');
             showNotification(error.message || 'Failed to retrieve exchange rate. Please try again.', 'error');
         } finally {
             setLoading(fetchButton, false);
@@ -91,9 +94,11 @@
         if (!button || !window.confirm('Synchronize this exchange rate to ERP?')) {
             return;
         }
-
+        const label = button.querySelector('.sync-label');
+        const loader = button.querySelector('.sync-loader');
         button.disabled = true;
-        button.textContent = 'Syncing…';
+        if (label) label.textContent = 'Syncing…';
+        if (loader) loader.classList.add('is-active');
         notification.hidden = true;
 
         try {
@@ -103,7 +108,8 @@
             showNotification(payload.message, 'success');
         } catch (error) {
             button.disabled = false;
-            button.textContent = 'Sync to ERP';
+            if (label) label.textContent = 'Sync to ERP';
+            if (loader) loader.classList.remove('is-active');
             showNotification(error.message || 'Failed to synchronize rate to ERP.', 'error');
         }
     });

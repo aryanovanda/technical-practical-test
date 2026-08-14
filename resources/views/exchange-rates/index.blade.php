@@ -29,7 +29,7 @@
             </button>
         </section>
 
-        <div id="notification" class="notification" role="alert" aria-live="polite" hidden></div>
+        <div id="notification" class="notification" role="alert" aria-live="assertive" aria-atomic="true" hidden></div>
 
         <section class="card" aria-labelledby="latest-rates-title">
             <div class="card-heading">
@@ -40,35 +40,35 @@
                 <span class="base-currency">Base: IDR</span>
             </div>
 
-            <div class="table-wrap">
+            <div class="table-wrap" role="region" aria-label="Latest exchange rates table">
                 <table>
                     <thead>
                         <tr>
-                            <th>Currency</th>
-                            <th class="align-right">Rate</th>
-                            <th>Date</th>
-                            <th>ERP Status</th>
-                            <th>Action</th>
+                            <th scope="col">Currency</th>
+                            <th scope="col" class="align-right">Rate</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">ERP Status</th>
+                            <th scope="col">Action</th>
                         </tr>
                     </thead>
-                    <tbody id="exchange-rates-table" data-sync-url-template="{{ url('exchange-rates/__RATE_ID__/sync') }}">
+                    <tbody id="exchange-rates-table" data-sync-url-template="{{ url('exchange-rates/__RATE_ID__/sync') }}" aria-busy="false">
                         @forelse ($rates as $rate)
                             <tr>
                                 <td><strong>{{ $rate->currency }}</strong></td>
                                 <td class="align-right">{{ number_format((float) $rate->rate, 2, ',', '.') }}</td>
                                 <td>{{ $rate->rate_date->format('d-m-Y') }}</td>
-                                <td><span class="status status-{{ strtolower(str_replace('_', '-', $rate->erp_status->value)) }}">{{ str_replace('_', ' ', $rate->erp_status->value) }}</span></td>
+                                <td><span class="status status-{{ strtolower(str_replace('_', '-', $rate->erp_status->value)) }}" title="ERP synchronization status">{{ str_replace('_', ' ', $rate->erp_status->value) }}</span></td>
                                 <td>
                                     @if ($rate->erp_status === \App\Enums\ErpStatus::Synced)
                                         <span class="muted">—</span>
                                     @else
-                                        <button class="sync-button" type="button" data-sync-rate data-rate-id="{{ $rate->id }}">Sync to ERP</button>
+                                        <button class="sync-button" type="button" data-sync-rate data-rate-id="{{ $rate->id }}" aria-label="Synchronize {{ $rate->currency }} exchange rate to ERP">Sync to ERP</button>
                                     @endif
                                 </td>
                             </tr>
                         @empty
                             <tr id="empty-state">
-                                <td colspan="5" class="empty-state">No rates stored yet. Select <strong>Get Latest Rate</strong> to begin.</td>
+                                <td colspan="5" class="empty-state" role="status">No rates stored yet. Select <strong>Get Latest Rate</strong> to begin.</td>
                             </tr>
                         @endforelse
                     </tbody>
